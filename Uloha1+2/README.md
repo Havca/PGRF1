@@ -1,6 +1,6 @@
 # PGRF1 Project 1
 
-Project 1 for the **PGRF1** course at the Faculty of Informatics and Management, University of Hradec Králové.\
+Project 1 + 2 for the **PGRF1** course at the Faculty of Informatics and Management, University of Hradec Králové.\
 Created by Ondřej Havelka
 
 ## Requirements
@@ -21,7 +21,6 @@ When switched to edit mode you can drag around the point of polygons, drawing ne
 
 ### Keybinds:
 * `C` = clears the drawing board
-* `Z` = step back function
 * `E` = switches between edit mode and vertex insert mode
 
 ## Project structure

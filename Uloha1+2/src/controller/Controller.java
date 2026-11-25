@@ -1,6 +1,8 @@
 package controller;
 
 //Object import
+import graphics.clipping.CohenSutherlandClipper;
+import graphics.clipping.LineClipper;
 import graphics.clipping.PolygonClipper;
 import graphics.clipping.SutherlandHodgmanClipper;
 import graphics.filler.RecursiveSeedFiller;
@@ -44,6 +46,7 @@ public class Controller {
     private static final int RED = Color.RED.getRGB();
     private static final int YELLOW = Color.YELLOW.getRGB();
     private static final int BLACK = Color.BLACK.getRGB();
+
 
     private static final List<Point> CLIPPING_POLYGON_VERTICES = List.of(
         new Point(250, 100),
@@ -140,6 +143,7 @@ private static final Pattern pSmileyLarge = new Pattern(PATTERN_SMILEY_LARGE);
     private final Polygon clippingPolygon = createPolygon(CLIPPING_POLYGON_VERTICES, CLIPPING_TRIANGLE_COLOR);
     private boolean polygonClosed = false;
     private final PolygonClipper clipper = new SutherlandHodgmanClipper();
+    private final LineClipper lineClipper = new CohenSutherlandClipper();
     private final ScanlineFiller scanlineFiller;
 
     //Edit mode variables
@@ -157,6 +161,9 @@ private static final Pattern pSmileyLarge = new Pattern(PATTERN_SMILEY_LARGE);
     private boolean patternMode = false;
     private Pattern selectedPattern = pSmileyLarge;
     private int fillColor = FILL_COLOR;
+    Line toClip = new Line(new Point(100, 500), new Point(500, 100), LINE_COLOR);
+    private Polygon boundary = new Polygon();
+    Line clipped;
 
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Constructors -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -173,6 +180,16 @@ private static final Pattern pSmileyLarge = new Pattern(PATTERN_SMILEY_LARGE);
     
     public void init() {
         canvas.clear();
+        Line toClip = new Line(new Point(100, 500), new Point(500, 100), LINE_COLOR);
+        
+        boundary.addPoint(new Point(150,150));
+        boundary.addPoint(new Point(400,150));
+        boundary.addPoint(new Point(400,400));
+        boundary.addPoint(new Point(150,400));
+        boundary.connectLastPointToFirst();
+        boundary.setColor(CLIPPING_TRIANGLE_COLOR);
+
+        clipped = lineClipper.clip(toClip, boundary);
         toolbar.addClearListener(_ -> clearDrawing());
         toolbar.addSeedFillListener(_ -> toggleSeedFillMode());
         toolbar.addPatternModeListener(_ -> togglePatternMode());
@@ -415,7 +432,7 @@ private static final Pattern pSmileyLarge = new Pattern(PATTERN_SMILEY_LARGE);
                 {
                     trackerPoint = getPoint(e);
                 }
-                if(startPoint != null && trackerPoint != null && trackerPoint != null)
+                if(startPoint != null && trackerPoint != null)
                 {
                     raster.rasterize(new Line(currentPoint, trackerPoint, PREVIEW_COLOR));
                     raster.rasterize(new Line(trackerPoint, startPoint, PREVIEW_COLOR));
@@ -438,6 +455,14 @@ private static final Pattern pSmileyLarge = new Pattern(PATTERN_SMILEY_LARGE);
         canvas.clear();
 
         for(Line l : clippingPolygon.getLines())
+        {
+            raster.rasterize(l);
+        }
+
+        raster.rasterize(toClip);
+        raster.rasterize(clipped);
+
+        for(Line l : boundary.getLines())
         {
             raster.rasterize(l);
         }
@@ -623,6 +648,7 @@ private static final Pattern pSmileyLarge = new Pattern(PATTERN_SMILEY_LARGE);
         startPoint = null;
         currentPointDrag = null;
         currentPolygon = new Polygon();
+        patternMode = false;
         currentPoint = null;
         seedFillPoint = null;
         trackerPoint = null;
@@ -669,7 +695,6 @@ private static final Pattern pSmileyLarge = new Pattern(PATTERN_SMILEY_LARGE);
         }
     }
 
-    public record Pair<F, S>(F first, S second) {} //std::pair copy
-    
+
 
 }
