@@ -1,0 +1,221 @@
+package controller;
+
+import graphics.mesh.*;
+import graphics.rasterizer.GraphicsLineRasterizer;
+import graphics.rasterizer.WireframeMeshRenderer;
+import transforms.*;
+import view.Canvas;
+import view.gui.Toolbar;
+
+import java.awt.Color;
+import java.awt.event.ActionEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+
+import javax.swing.AbstractAction;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
+
+import static javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW;
+import static javax.swing.KeyStroke.getKeyStroke;
+
+public class Controller {
+
+    private final Arrow arrow;
+    private final Cube testCube;
+    private final Pyramid testPyramid;
+    private final Cone testCone;
+    private final Sphere testSphere;
+    private final Canvas canvas;
+    private final Toolbar toolbar;
+    private final CameraController cameraController;
+    private final WireframeMeshRenderer meshRenderer;
+    private final Timer movementTimer;
+
+    private final Solid coon;
+
+    private long lastTickNanos = System.nanoTime();
+
+    public Controller(Canvas canvas, Toolbar toolbar) {
+        this.canvas = canvas;
+        this.toolbar = toolbar;
+        this.canvas.setFocusable(true);
+        this.meshRenderer = new WireframeMeshRenderer(
+                new GraphicsLineRasterizer(canvas.getRaster()),
+                canvas.getRaster().getWidth(),
+                canvas.getRaster().getHeight()
+        );
+
+        this.arrow = new Arrow();
+        this.testCube = new Cube();
+        this.testPyramid = new Pyramid();
+        this.testCone = new Cone();
+        this.testSphere = new Sphere();
+        this.coon = Curve.coons();
+        toolbar.registerShapeOption("Krychle");
+        toolbar.registerShapeOption("Pyramida");
+        toolbar.registerShapeOption("Kuzel");
+        toolbar.registerShapeOption("Koule");
+        toolbar.getShapeOptions().get("Krychle").setSelected(true);
+        toolbar.getShapeOptions().get("Pyramida").setSelected(true);
+        toolbar.getShapeOptions().get("Kuzel").setSelected(true);
+        toolbar.getShapeOptions().get("Koule").setSelected(true);
+        this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
+        this.movementTimer = new Timer(16, _ -> stepCameraMovement());
+
+
+    }
+
+    public void init() {
+        registerToolbarActions();
+        registerShapesPopupListener();
+        registerInputListeners();
+        registerResetShortcut();
+        lastTickNanos = System.nanoTime();
+        movementTimer.start();
+        render();
+    }
+
+    private void stepCameraMovement() {
+        long now = System.nanoTime();
+        double dt = (now - lastTickNanos) / 1_000_000_000.0;
+        lastTickNanos = now;
+
+        // cameraController.update(dt) invokes onCameraChanged (this::render) when moved is true
+        cameraController.update(dt);
+    }
+
+    private void registerToolbarActions() {
+        toolbar.getAxesCheckBox().addActionListener(_ -> render());
+        toolbar.getArrowCheckBox().addActionListener(_ -> render());
+        toolbar.getResetButton().addActionListener(_ -> resetScene());
+        toolbar.getShapesButton().addActionListener(_ -> showShapesMenu());
+        toolbar.getShapeOptions().get("Krychle").addActionListener(_ -> render());
+        toolbar.getShapeOptions().get("Pyramida").addActionListener(_ -> render());
+        toolbar.getShapeOptions().get("Kuzel").addActionListener(_ -> render());
+        toolbar.getShapeOptions().get("Koule").addActionListener(_ -> render());
+    }
+
+    private void showShapesMenu() {
+        toolbar.getShapesPopup().show(
+                toolbar.getShapesButton(), 0,
+                toolbar.getShapesButton().getHeight()
+        );
+    }
+
+    private void restoreToolbarFocus() {
+        SwingUtilities.invokeLater(toolbar::requestFocusInWindow);
+    }
+
+    private void registerShapesPopupListener() {
+        toolbar.getShapesPopup().addPopupMenuListener(new PopupMenuListener() {
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent e) {
+                restoreToolbarFocus();
+            }
+
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {}
+
+            @Override
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
+                restoreToolbarFocus();
+            }
+        });
+    }
+
+    private void registerResetShortcut() {
+        // A window-level binding lets R reset the scene even when the canvas does not have focus.
+        canvas.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(getKeyStroke(KeyEvent.VK_R, 0), "resetScene");
+        canvas.getActionMap().put("resetScene", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                resetScene();
+            }
+        });
+    }
+
+    private void registerInputListeners() {
+        canvas.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                cameraController.handleKeyPressed(e.getKeyCode());
+            }
+
+            @Override
+            public void keyReleased(KeyEvent e) {
+                cameraController.handleKeyReleased(e.getKeyCode());
+            }
+        });
+
+        canvas.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                cameraController.clearPressedKeys();
+            }
+        });
+
+        canvas.addMouseMotionListener(cameraController);
+        canvas.addMouseListener(cameraController);
+    }
+
+    private void render() {
+        canvas.clear();
+        Camera camera = cameraController.getCamera();
+        Mat4 projection = cameraController.getProjection();
+
+        // Draw the arrow only when its checkbox is selected.
+        if (toolbar.getArrowCheckBox().isSelected()) {
+            meshRenderer.renderTransformed(arrow, camera, projection, Color.white.getRGB());
+        }
+
+        // Draw the cube only when its option in the Shapes menu is selected.
+        if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
+            Mat4 cubeModel = new Mat4RotZ(Math.toRadians(45.0)).mul(new Mat4Transl(0.0, -0.85, 0.0));
+            meshRenderer.renderTransformed(testCube, cubeModel, camera, projection, Color.orange.getRGB());
+        }
+
+        if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
+            Mat4 pyramidModel = new Mat4Identity();
+            meshRenderer.renderTransformed(testPyramid, pyramidModel, camera, projection, Color.blue.getRGB());
+        }
+
+        if (toolbar.getShapeOptions().get("Kuzel").isSelected()) {
+            Mat4 coneModel = new Mat4RotX(Math.toRadians(90)).mul(new Mat4Transl(0.0, 0.85, 0.0));
+            meshRenderer.renderTransformed(testCone, coneModel, camera, projection, Color.WHITE.getRGB());
+        }
+
+        if (toolbar.getShapeOptions().get("Koule").isSelected()) {
+            //Mat4 sphereModel = new Mat4Transl(-0.80, 0.0, 0.0).mul(new Mat4Scale(0.15));
+            testSphere.addTransformation(new Mat4Transl(0.80, 0.0, 0.0));
+            testSphere.addTransformation(new Mat4Scale(0.15));
+            meshRenderer.renderTransformed(testSphere, testSphere.getTransformationMatrix(), camera, projection, Color.GREEN.getRGB());
+        }
+
+        meshRenderer.renderTransformed(coon, camera, projection, Color.MAGENTA.getRGB());
+
+        // Draw the X, Y, and Z axes only when selected; apply view and projection, but no object model transform.
+        if (toolbar.getAxesCheckBox().isSelected()) {
+            meshRenderer.renderLine(new Point3D(-1.1, 0.0, 0.0), new Point3D(1.1, 0.0, 0.0), camera, projection, Color.red.getRGB());
+            meshRenderer.renderLine(new Point3D(0.0, -1.1, 0.0), new Point3D(0.0, 1.1, 0.0), camera, projection, Color.green.getRGB());
+            meshRenderer.renderLine(new Point3D(0.0, 0.0, -1.1), new Point3D(0.0, 0.0, 1.1), camera, projection, Color.blue.getRGB());
+        }
+        canvas.repaint();
+    }
+
+    private void resetScene() {
+        toolbar.getAxesCheckBox().setSelected(false);
+        toolbar.getArrowCheckBox().setSelected(true);
+        toolbar.getShapeOptions().get("Krychle").setSelected(true);
+        toolbar.getShapeOptions().get("Pyramida").setSelected(false);
+        toolbar.getShapeOptions().get("Kuzel").setSelected(false);
+        toolbar.getShapeOptions().get("Koule").setSelected(false);
+
+        cameraController.reset();
+        render();
+    }
+}
