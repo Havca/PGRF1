@@ -37,6 +37,8 @@ public class Controller {
     private final Timer movementTimer;
 
     private final Solid coon;
+    private final Solid ferguson;
+    private final Solid bezier;
 
     private long lastTickNanos = System.nanoTime();
 
@@ -56,6 +58,8 @@ public class Controller {
         this.testCone = new Cone();
         this.testSphere = new Sphere();
         this.coon = Curve.coons();
+        this.ferguson = Curve.ferguson();
+        this.bezier = Curve.bezier();
         toolbar.registerShapeOption("Krychle");
         toolbar.registerShapeOption("Pyramida");
         toolbar.registerShapeOption("Kuzel");
@@ -197,6 +201,8 @@ public class Controller {
         }
 
         meshRenderer.renderTransformed(coon, camera, projection, Color.MAGENTA.getRGB());
+        meshRenderer.renderTransformed(ferguson, camera, projection, Color.MAGENTA.getRGB());
+        meshRenderer.renderTransformed(bezier, camera, projection, Color.MAGENTA.getRGB());
 
         // Draw the X, Y, and Z axes only when selected; apply view and projection, but no object model transform.
         if (toolbar.getAxesCheckBox().isSelected()) {
