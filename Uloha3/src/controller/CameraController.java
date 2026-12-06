@@ -1,9 +1,6 @@
 package controller;
 
-import transforms.Camera;
-import transforms.Mat4;
-import transforms.Mat4PerspRH;
-import transforms.Vec3D;
+import transforms.*;
 import view.Canvas;
 
 import java.awt.Point;
@@ -24,11 +21,14 @@ public final class CameraController extends MouseAdapter {
 
     private final Canvas canvas;
     private final Runnable onCameraChanged;
-    private final Mat4 projection;
+    private Mat4 projection;
+    private boolean projectionPerspective = true;
     private final Set<Integer> pressedKeys = new HashSet<>();
 
     private Camera camera;
     private Point lastPosition;
+    private final double near;
+    private final double far;
 
     private double velForward = 0.0;
     private double velRight = 0.0;
@@ -37,6 +37,8 @@ public final class CameraController extends MouseAdapter {
 
     public CameraController(Canvas canvas, Runnable onCameraChanged, double near, double far) {
         this.canvas = canvas;
+        this.near = near;
+        this.far = far;
         this.onCameraChanged = onCameraChanged;
         int width = canvas.getRaster().getWidth();
         int height = canvas.getRaster().getHeight();
@@ -46,6 +48,11 @@ public final class CameraController extends MouseAdapter {
 
     public boolean handleKeyPressed(int keyCode) {
         if (!isCameraKey(keyCode)) {
+            if(keyCode == KeyEvent.VK_P)
+            {
+                switchProjection();
+                onCameraChanged.run();
+            }
             return false;
         }
         pressedKeys.add(keyCode);
@@ -178,6 +185,27 @@ public final class CameraController extends MouseAdapter {
     @Override
     public void mouseReleased(MouseEvent e) {
         lastPosition = null;
+    }
+
+    public void switchProjection()
+    {
+        if(projectionPerspective)
+        {
+            projectionPerspective = !projectionPerspective;
+            int width = canvas.getWidth();
+            int height = canvas.getHeight();
+            double aspect = (double) width / height;
+            projection = new Mat4OrthoRH(Math.toRadians(60.0), 1.0 / aspect, near, far);
+        }
+        else
+        {
+            projectionPerspective = !projectionPerspective;
+            int width = canvas.getWidth();
+            int height = canvas.getHeight();
+            double aspect = (double) width / height;
+            projection = new Mat4PerspRH(Math.toRadians(60.0), 1.0 / aspect, near, far);
+
+        }
     }
 
     private void rotate(int deltaX, int deltaY) {
