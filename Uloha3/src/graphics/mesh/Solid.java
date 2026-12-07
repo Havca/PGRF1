@@ -8,7 +8,7 @@ public abstract class Solid {
 
     private final IndexBuffer indexBuffer;
     private final VertexBuffer vertexBuffer;
-    private Mat4 transformationMatrix = new Mat4Identity();
+    //private Mat4 transformationMatrix = new Mat4Identity();
     private Mat4 scaleTransform = new Mat4Scale(1.0);
     private Mat4 translateTransform = new Mat4Transl(1.0, 1.0, 1.0);
     private Mat4 rotateTransform = new Mat4RotXYZ(0, 0, 0);
@@ -32,14 +32,20 @@ public abstract class Solid {
         this.indexBuffer = indexBuffer;
     }
 
-    public void addTransformation(Mat4 t)
+    /*public void addTransformation(Mat4 t)
     {
         transformationMatrix.mul(t);
-    }
+    }*/
+
+    public void setRotateTransform(Mat4 rotateTransform) { this.rotateTransform = rotateTransform; }
+
+    public void setScaleTransform(Mat4 scaleTransform) { this.scaleTransform = scaleTransform; }
+
+    public void setTranslateTransform(Mat4 translateTransform) { this. translateTransform = translateTransform; }
 
     public Mat4 getTransformationMatrix()
     {
-        return transformationMatrix;
+        return translateTransform.mul(rotateTransform).mul(scaleTransform);
     }
 
     public IndexBuffer getIndexBuffer() {

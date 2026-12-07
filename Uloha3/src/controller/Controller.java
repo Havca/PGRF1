@@ -102,6 +102,15 @@ public class Controller {
         toolbar.getShapeOptions().get("Pyramida").addActionListener(_ -> render());
         toolbar.getShapeOptions().get("Kuzel").addActionListener(_ -> render());
         toolbar.getShapeOptions().get("Koule").addActionListener(_ -> render());
+
+        toolbar.getSelectedShapeButton().addActionListener(_ ->
+                toolbar.getSelectedShapePopup().show(
+                        toolbar.getSelectedShapeButton(), 0,
+                        toolbar.getSelectedShapeButton().getHeight()
+                )
+        );
+        toolbar.setOnShapeSelected(_ -> render());
+
     }
 
     private void showShapesMenu() {
@@ -172,6 +181,8 @@ public class Controller {
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
 
+        var selectedShape = toolbar.getSelectedShape();
+
         // Draw the arrow only when its checkbox is selected.
         if (toolbar.getArrowCheckBox().isSelected()) {
             meshRenderer.renderTransformed(arrow, camera, projection, Color.white.getRGB());
@@ -180,29 +191,33 @@ public class Controller {
         // Draw the cube only when its option in the Shapes menu is selected.
         if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
             Mat4 cubeModel = new Mat4RotZ(Math.toRadians(45.0)).mul(new Mat4Transl(0.0, -0.85, 0.0));
-            meshRenderer.renderTransformed(testCube, cubeModel, camera, projection, Color.orange.getRGB());
+            var renderColor = (selectedShape != null && selectedShape.equals("Krychle")) ? Color.YELLOW.getRGB() : Color.orange.getRGB();
+            meshRenderer.renderTransformed(testCube, cubeModel, camera, projection, renderColor);
         }
 
         if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
             Mat4 pyramidModel = new Mat4Identity();
-            meshRenderer.renderTransformed(testPyramid, pyramidModel, camera, projection, Color.blue.getRGB());
+            var renderColor = (selectedShape != null && selectedShape.equals("Pyramida")) ? Color.YELLOW.getRGB() : Color.blue.getRGB();
+            meshRenderer.renderTransformed(testPyramid, pyramidModel, camera, projection, renderColor);
         }
 
         if (toolbar.getShapeOptions().get("Kuzel").isSelected()) {
-            Mat4 coneModel = new Mat4RotX(Math.toRadians(90)).mul(new Mat4Transl(0.0, 0.85, 0.0));
-            meshRenderer.renderTransformed(testCone, coneModel, camera, projection, Color.WHITE.getRGB());
+            Mat4 coneModel = new Mat4RotX(Math.toRadians(180)).mul(new Mat4Transl(0.0, 0.85, 1.0));
+            var renderColor = (selectedShape != null && selectedShape.equals("Kuzel")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
+            meshRenderer.renderTransformed(testCone, coneModel, camera, projection, renderColor);
         }
 
         if (toolbar.getShapeOptions().get("Koule").isSelected()) {
             //Mat4 sphereModel = new Mat4Transl(-0.80, 0.0, 0.0).mul(new Mat4Scale(0.15));
-            testSphere.addTransformation(new Mat4Transl(0.80, 0.0, 0.0));
-            testSphere.addTransformation(new Mat4Scale(0.15));
-            meshRenderer.renderTransformed(testSphere, testSphere.getTransformationMatrix(), camera, projection, Color.GREEN.getRGB());
+            testSphere.setTranslateTransform(new Mat4Transl(-2.0, -2.0, 0.5));
+            testSphere.setScaleTransform(new Mat4Scale(0.5));
+            var renderColor = (selectedShape != null && selectedShape.equals("Koule")) ? Color.YELLOW.getRGB() : Color.green.getRGB();
+            meshRenderer.renderTransformed(testSphere, testSphere.getTransformationMatrix(), camera, projection, renderColor);
         }
 
-        meshRenderer.renderTransformed(coon, camera, projection, Color.MAGENTA.getRGB());
-        meshRenderer.renderTransformed(ferguson, camera, projection, Color.MAGENTA.getRGB());
-        meshRenderer.renderTransformed(bezier, camera, projection, Color.MAGENTA.getRGB());
+        //meshRenderer.renderTransformed(coon, camera, projection, Color.MAGENTA.getRGB());
+        //meshRenderer.renderTransformed(ferguson, camera, projection, Color.MAGENTA.getRGB());
+        //meshRenderer.renderTransformed(bezier, camera, projection, Color.MAGENTA.getRGB());
 
         // Draw the X, Y, and Z axes only when selected; apply view and projection, but no object model transform.
         if (toolbar.getAxesCheckBox().isSelected()) {
