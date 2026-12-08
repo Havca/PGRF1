@@ -189,21 +189,23 @@ public final class CameraController extends MouseAdapter {
 
     public void switchProjection()
     {
+        int width = canvas.getWidth();
+        int height = canvas.getHeight();
+        double aspect = (double) width / height;
+        double k = 1.0 / aspect;
+        double FOV = Math.toRadians(60.0);
         if(projectionPerspective)
         {
             projectionPerspective = !projectionPerspective;
-            int width = canvas.getWidth();
-            int height = canvas.getHeight();
-            double aspect = (double) width / height;
-            projection = new Mat4OrthoRH(Math.toRadians(60.0), 1.0 / aspect, near, far);
+            double dist = this.getCamera().getPosition().length();
+            double h = 2.0 * dist * Math.tan(FOV / 2.0);
+            double w = h / k;
+            projection = new Mat4OrthoRH(w, h, near, far);
         }
         else
         {
             projectionPerspective = !projectionPerspective;
-            int width = canvas.getWidth();
-            int height = canvas.getHeight();
-            double aspect = (double) width / height;
-            projection = new Mat4PerspRH(Math.toRadians(60.0), 1.0 / aspect, near, far);
+            projection = new Mat4PerspRH(FOV, k, near, far);
 
         }
     }
