@@ -56,7 +56,7 @@ public final class CameraController extends MouseAdapter {
             return false;
         }
         pressedKeys.add(keyCode);
-        applyDirectStep(keyCode);
+        //applyDirectStep(keyCode);
         return true;
     }
 

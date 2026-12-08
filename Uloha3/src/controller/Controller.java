@@ -104,7 +104,7 @@ public class Controller {
 
     private void stepCameraMovement() {
         long now = System.nanoTime();
-        double dt = (now - lastTickNanos) / 1_000_000_000.0;
+        double dt = Math.clamp((double)(now - lastTickNanos) / 1_000_000_000.0, 0.0, 0.05);
         lastTickNanos = now;
 
         // cameraController.update(dt) invokes onCameraChanged (this::render) when moved is true
