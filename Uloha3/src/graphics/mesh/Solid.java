@@ -8,10 +8,9 @@ public abstract class Solid {
 
     private final IndexBuffer indexBuffer;
     private final VertexBuffer vertexBuffer;
-    //private Mat4 transformationMatrix = new Mat4Identity();
-    private Mat4 scaleTransform = new Mat4Scale(1.0);
-    private Mat4 translateTransform = new Mat4Transl(1.0, 1.0, 1.0);
-    private Mat4 rotateTransform = new Mat4RotXYZ(0, 0, 0);
+    private double transX, transY, transZ;
+    private double rotX, rotY, rotZ;
+    private double scaleX = 1.0, scaleY = 1.0, scaleZ = 1.0;
 
     protected Solid(VertexBuffer vertexBuffer, IndexBuffer indexBuffer) {
         if (vertexBuffer == null || indexBuffer == null) {
@@ -32,20 +31,63 @@ public abstract class Solid {
         this.indexBuffer = indexBuffer;
     }
 
-    /*public void addTransformation(Mat4 t)
+    public void setRotation(double x, double y, double z)
     {
-        transformationMatrix.mul(t);
-    }*/
+        rotX += Math.toRadians(x);
+        rotY += Math.toRadians(y);
+        rotZ += Math.toRadians(z);
+    }
 
-    public void setRotateTransform(Mat4 rotateTransform) { this.rotateTransform = rotateTransform; }
+    public void setTranslation(double x, double y, double z)
+    {
+        transX += x;
+        transY += y;
+        transZ += z;
+    }
 
-    public void setScaleTransform(Mat4 scaleTransform) { this.scaleTransform = scaleTransform; }
+    public void setScale(double x, double y, double z)
+    {
+        scaleX = Math.max(0.1, scaleX + x);
+        scaleY = Math.max(0.1, scaleY + y);
+        scaleZ = Math.max(0.1, scaleZ + z);
 
-    public void setTranslateTransform(Mat4 translateTransform) { this. translateTransform = translateTransform; }
+    }
+
+    public double[] getTranslation()
+    {
+        return new double[] {transX, transY, transZ};
+    }
+
+    public double[] getRotation()
+    {
+        return new double[] {Math.toDegrees(rotX), Math.toDegrees(rotY), Math.toDegrees(rotZ)};
+    }
+
+    public double[] getScale()
+    {
+        return new double[] {scaleX, scaleY, scaleZ};
+    }
+
+    public void resetTranslation()
+    {
+        transX = 0.0; transY = 0.0; transZ = 0.0;
+    }
+
+    public void resetRotation()
+    {
+        rotX = 0.0; rotY = 0.0; rotZ = 0.0;
+    }
+
+    public void resetScale()
+    {
+        scaleX = 1.0; scaleY = 1.0; scaleZ = 1.0;
+    }
+
+
 
     public Mat4 getTransformationMatrix()
     {
-        return translateTransform.mul(rotateTransform).mul(scaleTransform);
+        return new Mat4Transl(transX, transY, transZ).mul(new Mat4RotXYZ(rotX, rotY, rotZ)).mul(new Mat4Scale(scaleX, scaleY, scaleZ));
     }
 
     public IndexBuffer getIndexBuffer() {

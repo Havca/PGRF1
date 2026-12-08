@@ -5,6 +5,9 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,10 +20,33 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButton;
+import javax.swing.SwingConstants;
 
 import view.gui.icons.ShapesIcon;
 
 public final class Toolbar extends JPanel {
+
+    public enum TransformType {
+        TRANSLATION,
+        ROTATION,
+        SCALE
+    }
+
+    public enum Axis {
+        X,
+        Y,
+        Z
+    }
+
+    @FunctionalInterface
+    public interface TransformStepListener {
+        void onStep(TransformType type, Axis axis, int direction);
+    }
+
+    @FunctionalInterface
+    public interface TransformResetListener {
+        void onReset(TransformType type);
+    }
 
     private static final Color DIVIDER = new Color(0x3A3E43);
     private static final Color BACKGROUND = new Color(0x25282C);
@@ -40,8 +66,20 @@ public final class Toolbar extends JPanel {
     private final ButtonGroup selectedShapeGroup = new ButtonGroup();
     private final Map<String, JRadioButton> selectedShapeOptions = new LinkedHashMap<>();
 
+    private final Button translationButton;
+    private final Button rotationButton;
+    private final Button scaleButton;
+    private final JPopupMenu translationPopup;
+    private final JPopupMenu rotationPopup;
+    private final JPopupMenu scalePopup;
+    private final Map<Axis, JLabel> translationValueLabels = new LinkedHashMap<>();
+    private final Map<Axis, JLabel> rotationValueLabels = new LinkedHashMap<>();
+    private final Map<Axis, JLabel> scaleValueLabels = new LinkedHashMap<>();
+
     private String selectedShape;
     private Consumer<String> onShapeSelected;
+    private TransformStepListener onTransformStep;
+    private TransformResetListener onTransformReset;
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Constructors -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
 
@@ -86,6 +124,32 @@ public final class Toolbar extends JPanel {
         );
         controls.add(selectedShapeButton);
 
+        translationPopup = createTransformPopup("Posun", TransformType.TRANSLATION, translationValueLabels, "0.0");
+        translationButton = new Button("Posun  ▾", false);
+        translationButton.setToolTipText("Posun vybraného objektu v osách X, Y, Z");
+        translationButton.addActionListener(e ->
+                translationPopup.show(translationButton, 0, translationButton.getHeight())
+        );
+        controls.add(translationButton);
+
+        rotationPopup = createTransformPopup("Rotace", TransformType.ROTATION, rotationValueLabels, "0°");
+        rotationButton = new Button("Rotace  ▾", false);
+        rotationButton.setToolTipText("Rotace vybraného objektu kolem os X, Y, Z");
+        rotationButton.addActionListener(e ->
+                rotationPopup.show(rotationButton, 0, rotationButton.getHeight())
+        );
+        controls.add(rotationButton);
+
+        scalePopup = createTransformPopup("Měřítko", TransformType.SCALE, scaleValueLabels, "1.0");
+        scaleButton = new Button("Měřítko  ▾", false);
+        scaleButton.setToolTipText("Změna měřítka vybraného objektu v osách X, Y, Z");
+        scaleButton.addActionListener(e ->
+                scalePopup.show(scaleButton, 0, scaleButton.getHeight())
+        );
+        controls.add(scaleButton);
+
+        setTransformControlsEnabled(false);
+
         add(controls, BorderLayout.WEST);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
@@ -95,7 +159,6 @@ public final class Toolbar extends JPanel {
         add(actions, BorderLayout.EAST);
 
         shapesPopup = createShapesPopup();
-
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
@@ -164,6 +227,98 @@ public final class Toolbar extends JPanel {
         return popup;
     }
 
+    private JPopupMenu createTransformPopup(
+            String titleText,
+            TransformType type,
+            Map<Axis, JLabel> valueLabels,
+            String initialValueText
+    ) {
+        JPopupMenu popup = new JPopupMenu();
+        popup.setOpaque(true);
+        popup.setBackground(BACKGROUND);
+        popup.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+
+        JPanel contents = new JPanel(new BorderLayout(0, 10));
+        contents.setBackground(BACKGROUND);
+        contents.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(DIVIDER),
+                BorderFactory.createEmptyBorder(12, 14, 12, 14)
+        ));
+
+        JLabel title = new JLabel(titleText);
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+        contents.add(title, BorderLayout.NORTH);
+
+        JPanel axesGrid = new JPanel(new GridBagLayout());
+        axesGrid.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(3, 2, 3, 2);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        int row = 0;
+        for (Axis axis : Axis.values()) {
+            JLabel axisLabel = new JLabel(axis.name());
+            axisLabel.setForeground(Color.LIGHT_GRAY);
+            axisLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+            axisLabel.setPreferredSize(new Dimension(18, 24));
+
+            Button minusButton = new Button("-", false);
+            minusButton.setPreferredSize(new Dimension(30, 24));
+            minusButton.addActionListener(e -> {
+                if (onTransformStep != null) {
+                    onTransformStep.onStep(type, axis, -1);
+                }
+            });
+
+            JLabel valueLabel = new JLabel(initialValueText, SwingConstants.CENTER);
+            valueLabel.setForeground(Color.WHITE);
+            valueLabel.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+            valueLabel.setPreferredSize(new Dimension(56, 24));
+            valueLabels.put(axis, valueLabel);
+
+            Button plusButton = new Button("+", false);
+            plusButton.setPreferredSize(new Dimension(30, 24));
+            plusButton.addActionListener(e -> {
+                if (onTransformStep != null) {
+                    onTransformStep.onStep(type, axis, 1);
+                }
+            });
+
+            gbc.gridy = row;
+            gbc.gridx = 0;
+            axesGrid.add(axisLabel, gbc);
+
+            gbc.gridx = 1;
+            axesGrid.add(minusButton, gbc);
+
+            gbc.gridx = 2;
+            axesGrid.add(valueLabel, gbc);
+
+            gbc.gridx = 3;
+            axesGrid.add(plusButton, gbc);
+
+            row++;
+        }
+
+        contents.add(axesGrid, BorderLayout.CENTER);
+
+        Button resetTransformButton = new Button("Resetovat", false);
+        resetTransformButton.addActionListener(e -> {
+            if (onTransformReset != null) {
+                onTransformReset.onReset(type);
+            }
+        });
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        footer.setOpaque(false);
+        footer.add(resetTransformButton);
+        contents.add(footer, BorderLayout.SOUTH);
+
+        popup.add(contents);
+        return popup;
+    }
+
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Setters -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
 
     public void registerShapeOption(String shapeName) {
@@ -187,23 +342,59 @@ public final class Toolbar extends JPanel {
     }
 
     public void setSelectedShape(String shapeName) {
-        this.selectedShape = shapeName;
         JRadioButton radio = shapeName != null ? selectedShapeOptions.get(shapeName) : null;
-        if (radio != null) {
+        if (radio != null && !"None".equals(shapeName)) {
+            this.selectedShape = shapeName;
             radio.setSelected(true);
             selectedShapeButton.setText(shapeName + "  ▾");
+            setTransformControlsEnabled(true);
         } else {
-            selectedShapeGroup.clearSelection();
+            if ("None".equals(shapeName) && radio != null) {
+                radio.setSelected(true);
+            } else {
+                selectedShapeGroup.clearSelection();
+            }
             this.selectedShape = null;
             selectedShapeButton.setText(DEFAULT_SELECTED_SHAPE_TEXT + "  ▾");
+            setTransformControlsEnabled(false);
         }
         if (onShapeSelected != null) {
             onShapeSelected.accept(this.selectedShape);
         }
     }
 
+    public void setTransformControlsEnabled(boolean enabled) {
+        translationButton.setEnabled(enabled);
+        rotationButton.setEnabled(enabled);
+        scaleButton.setEnabled(enabled);
+        if (!enabled) {
+            translationPopup.setVisible(false);
+            rotationPopup.setVisible(false);
+            scalePopup.setVisible(false);
+        }
+    }
+
+    public void setTransformValues(TransformType type, String xText, String yText, String zText) {
+        Map<Axis, JLabel> labels = switch (type) {
+            case TRANSLATION -> translationValueLabels;
+            case ROTATION -> rotationValueLabels;
+            case SCALE -> scaleValueLabels;
+        };
+        labels.get(Axis.X).setText(xText);
+        labels.get(Axis.Y).setText(yText);
+        labels.get(Axis.Z).setText(zText);
+    }
+
     public void setOnShapeSelected(Consumer<String> onShapeSelected) {
         this.onShapeSelected = onShapeSelected;
+    }
+
+    public void setOnTransformStep(TransformStepListener onTransformStep) {
+        this.onTransformStep = onTransformStep;
+    }
+
+    public void setOnTransformReset(TransformResetListener onTransformReset) {
+        this.onTransformReset = onTransformReset;
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Getters -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -218,6 +409,30 @@ public final class Toolbar extends JPanel {
 
     public JPopupMenu getSelectedShapePopup() {
         return selectedShapePopup;
+    }
+
+    public Button getTranslationButton() {
+        return translationButton;
+    }
+
+    public Button getRotationButton() {
+        return rotationButton;
+    }
+
+    public Button getScaleButton() {
+        return scaleButton;
+    }
+
+    public JPopupMenu getTranslationPopup() {
+        return translationPopup;
+    }
+
+    public JPopupMenu getRotationPopup() {
+        return rotationPopup;
+    }
+
+    public JPopupMenu getScalePopup() {
+        return scalePopup;
     }
 
     public String getSelectedShape() {

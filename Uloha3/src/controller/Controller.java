@@ -13,7 +13,7 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
-
+import java.util.HashMap;
 import javax.swing.AbstractAction;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -39,6 +39,12 @@ public class Controller {
     private final Solid coon;
     private final Solid ferguson;
     private final Solid bezier;
+
+    private Mat4Transl currentTranslation;
+    private Mat4RotXYZ currentRotation;
+    private Mat4Scale currentScale;
+
+    private final HashMap<String, Solid> objectNames = new HashMap<>();
 
     private long lastTickNanos = System.nanoTime();
 
@@ -68,6 +74,11 @@ public class Controller {
         toolbar.getShapeOptions().get("Pyramida").setSelected(true);
         toolbar.getShapeOptions().get("Kuzel").setSelected(true);
         toolbar.getShapeOptions().get("Koule").setSelected(true);
+        objectNames.put("Krychle", testCube);
+        objectNames.put("Pyramida", testPyramid);
+        objectNames.put("Kuzel", testCone);
+        objectNames.put("Koule", testSphere);
+
         this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
         this.movementTimer = new Timer(16, _ -> stepCameraMovement());
 
@@ -81,6 +92,9 @@ public class Controller {
         registerResetShortcut();
         lastTickNanos = System.nanoTime();
         movementTimer.start();
+        testSphere.setTranslation(0.0, 2.0, 0.5);
+        testSphere.setScale(0.5, 0.5, 0.5);
+        updateToolbarValues(testSphere);
         render();
     }
 
@@ -110,6 +124,66 @@ public class Controller {
                 )
         );
         toolbar.setOnShapeSelected(_ -> render());
+
+        toolbar.setOnTransformStep((type, axis, direction) -> {
+            String selectedName = toolbar.getSelectedShape();
+            if(selectedName == null)
+            {
+                return;
+            }
+
+            Solid selected = objectNames.get(selectedName);
+            switch (type)
+            {
+                case TRANSLATION -> {
+                    double delta = 0.1 * direction;
+                    switch (axis)
+                    {
+                         case X -> selected.setTranslation(delta, 0, 0);
+                         case Y -> selected.setTranslation(0, delta, 0);
+                         case Z -> selected.setTranslation(0, 0, delta);
+                    }
+                }
+                case ROTATION -> {
+                    double delta = 15 * direction;
+                    switch (axis)
+                    {
+                        case X -> selected.setRotation(delta, 0, 0);
+                        case Y -> selected.setRotation(0, delta, 0);
+                        case Z -> selected.setRotation(0, 0, delta);
+                    }
+                }
+                case SCALE -> {
+                    double delta = 0.1 * direction;
+                    switch (axis)
+                    {
+                        case X -> selected.setScale(delta, 0, 0);
+                        case Y -> selected.setScale(0, delta, 0);
+                        case Z -> selected.setScale(0, 0, delta);
+                    }
+                }
+            }
+            updateToolbarValues(selected);
+            render();
+        });
+
+        toolbar.setOnTransformReset(type -> {
+            String selectedName = toolbar.getSelectedShape();
+            if(selectedName == null)
+            {
+                return;
+            }
+            Solid selected = objectNames.get(selectedName);
+            switch (type)
+            {
+                case TRANSLATION -> { selected.resetTranslation(); }
+                case ROTATION -> { selected.resetRotation(); }
+                case SCALE -> { selected.resetScale(); }
+            }
+
+            updateToolbarValues(selected);
+            render();
+        });
 
     }
 
@@ -183,34 +257,26 @@ public class Controller {
 
         var selectedShape = toolbar.getSelectedShape();
 
-        // Draw the arrow only when its checkbox is selected.
         if (toolbar.getArrowCheckBox().isSelected()) {
             meshRenderer.renderTransformed(arrow, camera, projection, Color.white.getRGB());
         }
 
-        // Draw the cube only when its option in the Shapes menu is selected.
         if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
-            Mat4 cubeModel = new Mat4RotZ(Math.toRadians(45.0)).mul(new Mat4Transl(0.0, -0.85, 0.0));
             var renderColor = (selectedShape != null && selectedShape.equals("Krychle")) ? Color.YELLOW.getRGB() : Color.orange.getRGB();
-            meshRenderer.renderTransformed(testCube, cubeModel, camera, projection, renderColor);
+            meshRenderer.renderTransformed(testCube, testCube.getTransformationMatrix(), camera, projection, renderColor);
         }
 
         if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
-            Mat4 pyramidModel = new Mat4Identity();
             var renderColor = (selectedShape != null && selectedShape.equals("Pyramida")) ? Color.YELLOW.getRGB() : Color.blue.getRGB();
-            meshRenderer.renderTransformed(testPyramid, pyramidModel, camera, projection, renderColor);
+            meshRenderer.renderTransformed(testPyramid, testPyramid.getTransformationMatrix(), camera, projection, renderColor);
         }
 
         if (toolbar.getShapeOptions().get("Kuzel").isSelected()) {
-            Mat4 coneModel = new Mat4RotX(Math.toRadians(180)).mul(new Mat4Transl(0.0, 0.85, 1.0));
             var renderColor = (selectedShape != null && selectedShape.equals("Kuzel")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
-            meshRenderer.renderTransformed(testCone, coneModel, camera, projection, renderColor);
+            meshRenderer.renderTransformed(testCone, testCone.getTransformationMatrix(), camera, projection, renderColor);
         }
 
         if (toolbar.getShapeOptions().get("Koule").isSelected()) {
-            //Mat4 sphereModel = new Mat4Transl(-0.80, 0.0, 0.0).mul(new Mat4Scale(0.15));
-            testSphere.setTranslateTransform(new Mat4Transl(-2.0, -2.0, 0.5));
-            testSphere.setScaleTransform(new Mat4Scale(0.5));
             var renderColor = (selectedShape != null && selectedShape.equals("Koule")) ? Color.YELLOW.getRGB() : Color.green.getRGB();
             meshRenderer.renderTransformed(testSphere, testSphere.getTransformationMatrix(), camera, projection, renderColor);
         }
@@ -230,13 +296,40 @@ public class Controller {
 
     private void resetScene() {
         toolbar.getAxesCheckBox().setSelected(false);
-        toolbar.getArrowCheckBox().setSelected(true);
+        toolbar.getArrowCheckBox().setSelected(false);
         toolbar.getShapeOptions().get("Krychle").setSelected(true);
-        toolbar.getShapeOptions().get("Pyramida").setSelected(false);
-        toolbar.getShapeOptions().get("Kuzel").setSelected(false);
-        toolbar.getShapeOptions().get("Koule").setSelected(false);
+        toolbar.getShapeOptions().get("Pyramida").setSelected(true);
+        toolbar.getShapeOptions().get("Kuzel").setSelected(true);
+        toolbar.getShapeOptions().get("Koule").setSelected(true);
 
         cameraController.reset();
         render();
+    }
+
+    private void updateToolbarValues(Solid object)
+    {
+        double[] translation = object.getTranslation();
+        double[] rotation = object.getRotation();
+        double[] scale = object.getScale();
+
+        toolbar.setTransformValues(
+            Toolbar.TransformType.TRANSLATION,
+            String.format("%.1f", translation[0]),
+            String.format("%.1f", translation[1]),
+            String.format("%.1f", translation[2])
+        );
+        toolbar.setTransformValues(
+            Toolbar.TransformType.ROTATION,
+            String.format("%.1f", rotation[0]),
+            String.format("%.1f", rotation[1]),
+            String.format("%.1f", rotation[2])
+        );
+        toolbar.setTransformValues(
+            Toolbar.TransformType.SCALE,
+            String.format("%.1f", scale[0]),
+            String.format("%.1f", scale[1]),
+            String.format("%.1f", scale[2])
+        );
+
     }
 }
