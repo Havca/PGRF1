@@ -67,19 +67,28 @@ public class Controller {
         toolbar.registerShapeOption("Pyramida");
         toolbar.registerShapeOption("Kuzel");
         toolbar.registerShapeOption("Koule");
+        toolbar.registerShapeOption("Bezier");
+        toolbar.registerShapeOption("Coons");
+        toolbar.registerShapeOption("Ferguson");
+        toolbar.registerShapeOption("Viviani");
         toolbar.getShapeOptions().get("Krychle").setSelected(true);
         toolbar.getShapeOptions().get("Pyramida").setSelected(true);
         toolbar.getShapeOptions().get("Kuzel").setSelected(true);
         toolbar.getShapeOptions().get("Koule").setSelected(true);
+        toolbar.getShapeOptions().get("Bezier").setSelected(true);
+        toolbar.getShapeOptions().get("Coons").setSelected(true);
+        toolbar.getShapeOptions().get("Ferguson").setSelected(true);
+        toolbar.getShapeOptions().get("Viviani").setSelected(true);
         objectNames.put("Krychle", testCube);
         objectNames.put("Pyramida", testPyramid);
         objectNames.put("Kuzel", testCone);
-        objectNames.put("Koule", testSphere);
+        objectNames.put("Bezier", bezier);
+        objectNames.put("Coons", coon);
+        objectNames.put("Ferguson", ferguson);
+        objectNames.put("Viviani", viviani);
 
         this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
         this.movementTimer = new Timer(16, _ -> stepCameraMovement());
-
-
     }
 
     public void init() {
@@ -89,8 +98,6 @@ public class Controller {
         registerResetShortcut();
         lastTickNanos = System.nanoTime();
         movementTimer.start();
-        //testSphere.setTranslation(0.0, 2.0, 0.5);
-        //testSphere.setScale(0.5, 0.5, 0.5);
         updateToolbarValues(testSphere);
         render();
     }
@@ -113,6 +120,10 @@ public class Controller {
         toolbar.getShapeOptions().get("Pyramida").addActionListener(_ -> render());
         toolbar.getShapeOptions().get("Kuzel").addActionListener(_ -> render());
         toolbar.getShapeOptions().get("Koule").addActionListener(_ -> render());
+        toolbar.getShapeOptions().get("Bezier").addActionListener(_ -> render());
+        toolbar.getShapeOptions().get("Coons").addActionListener(_ -> render());
+        toolbar.getShapeOptions().get("Ferguson").addActionListener(_ -> render());
+        toolbar.getShapeOptions().get("Viviani").addActionListener(_ -> render());
 
         toolbar.getSelectedShapeButton().addActionListener(_ ->
                 toolbar.getSelectedShapePopup().show(
@@ -278,11 +289,25 @@ public class Controller {
             meshRenderer.renderTransformed(testSphere, testSphere.getTransformationMatrix(), camera, projection, renderColor);
         }
 
-        //meshRenderer.renderTransformed(coon, camera, projection, Color.MAGENTA.getRGB());
-        //meshRenderer.renderTransformed(ferguson, camera, projection, Color.MAGENTA.getRGB());
-        //meshRenderer.renderTransformed(bezier, camera, projection, Color.MAGENTA.getRGB());
+        if (toolbar.getShapeOptions().get("Bezier").isSelected()) {
+            var renderColor = (selectedShape != null && selectedShape.equals("Bezier")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
+            meshRenderer.renderTransformed(bezier, bezier.getTransformationMatrix(), camera, projection, renderColor);
+        }
 
-        meshRenderer.renderTransformed(viviani, camera, projection, Color.MAGENTA.getRGB());
+        if (toolbar.getShapeOptions().get("Coons").isSelected()) {
+            var renderColor = (selectedShape != null && selectedShape.equals("Coons")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
+            meshRenderer.renderTransformed(coon, coon.getTransformationMatrix(), camera, projection, renderColor);
+        }
+
+        if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {
+            var renderColor = (selectedShape != null && selectedShape.equals("Ferguson")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
+            meshRenderer.renderTransformed(ferguson, ferguson.getTransformationMatrix(), camera, projection, renderColor);
+        }
+
+        if (toolbar.getShapeOptions().get("Viviani").isSelected()) {
+            var renderColor = (selectedShape != null && selectedShape.equals("Viviani")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
+            meshRenderer.renderTransformed(viviani, viviani.getTransformationMatrix(), camera, projection, renderColor);
+        }
 
         // Draw the X, Y, and Z axes only when selected; apply view and projection, but no object model transform.
         if (toolbar.getAxesCheckBox().isSelected()) {
