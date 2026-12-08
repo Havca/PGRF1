@@ -24,28 +24,23 @@ import static javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW;
 import static javax.swing.KeyStroke.getKeyStroke;
 
 public class Controller {
-
+    //Test objects
     private final Arrow arrow;
     private final Cube testCube;
     private final Pyramid testPyramid;
     private final Cone testCone;
     private final Sphere testSphere;
+    private final Solid coon;
+    private final Solid ferguson;
+    private final Solid bezier;
+    private final Solid viviani;
+
     private final Canvas canvas;
     private final Toolbar toolbar;
     private final CameraController cameraController;
     private final WireframeMeshRenderer meshRenderer;
     private final Timer movementTimer;
-
-    private final Solid coon;
-    private final Solid ferguson;
-    private final Solid bezier;
-
-    private Mat4Transl currentTranslation;
-    private Mat4RotXYZ currentRotation;
-    private Mat4Scale currentScale;
-
     private final HashMap<String, Solid> objectNames = new HashMap<>();
-
     private long lastTickNanos = System.nanoTime();
 
     public Controller(Canvas canvas, Toolbar toolbar) {
@@ -66,6 +61,8 @@ public class Controller {
         this.coon = Curve.coons();
         this.ferguson = Curve.ferguson();
         this.bezier = Curve.bezier();
+        this.viviani = new VivianiCurve(1.0);
+
         toolbar.registerShapeOption("Krychle");
         toolbar.registerShapeOption("Pyramida");
         toolbar.registerShapeOption("Kuzel");
@@ -92,8 +89,8 @@ public class Controller {
         registerResetShortcut();
         lastTickNanos = System.nanoTime();
         movementTimer.start();
-        testSphere.setTranslation(0.0, 2.0, 0.5);
-        testSphere.setScale(0.5, 0.5, 0.5);
+        //testSphere.setTranslation(0.0, 2.0, 0.5);
+        //testSphere.setScale(0.5, 0.5, 0.5);
         updateToolbarValues(testSphere);
         render();
     }
@@ -176,9 +173,9 @@ public class Controller {
             Solid selected = objectNames.get(selectedName);
             switch (type)
             {
-                case TRANSLATION -> { selected.resetTranslation(); }
-                case ROTATION -> { selected.resetRotation(); }
-                case SCALE -> { selected.resetScale(); }
+                case TRANSLATION -> selected.resetTranslation();
+                case ROTATION -> selected.resetRotation();
+                case SCALE -> selected.resetScale();
             }
 
             updateToolbarValues(selected);
@@ -262,12 +259,12 @@ public class Controller {
         }
 
         if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
-            var renderColor = (selectedShape != null && selectedShape.equals("Krychle")) ? Color.YELLOW.getRGB() : Color.orange.getRGB();
+            var renderColor = (selectedShape != null && selectedShape.equals("Krychle")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
             meshRenderer.renderTransformed(testCube, testCube.getTransformationMatrix(), camera, projection, renderColor);
         }
 
         if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
-            var renderColor = (selectedShape != null && selectedShape.equals("Pyramida")) ? Color.YELLOW.getRGB() : Color.blue.getRGB();
+            var renderColor = (selectedShape != null && selectedShape.equals("Pyramida")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
             meshRenderer.renderTransformed(testPyramid, testPyramid.getTransformationMatrix(), camera, projection, renderColor);
         }
 
@@ -277,13 +274,15 @@ public class Controller {
         }
 
         if (toolbar.getShapeOptions().get("Koule").isSelected()) {
-            var renderColor = (selectedShape != null && selectedShape.equals("Koule")) ? Color.YELLOW.getRGB() : Color.green.getRGB();
+            var renderColor = (selectedShape != null && selectedShape.equals("Koule")) ? Color.YELLOW.getRGB() : Color.white.getRGB();
             meshRenderer.renderTransformed(testSphere, testSphere.getTransformationMatrix(), camera, projection, renderColor);
         }
 
         //meshRenderer.renderTransformed(coon, camera, projection, Color.MAGENTA.getRGB());
         //meshRenderer.renderTransformed(ferguson, camera, projection, Color.MAGENTA.getRGB());
         //meshRenderer.renderTransformed(bezier, camera, projection, Color.MAGENTA.getRGB());
+
+        meshRenderer.renderTransformed(viviani, camera, projection, Color.MAGENTA.getRGB());
 
         // Draw the X, Y, and Z axes only when selected; apply view and projection, but no object model transform.
         if (toolbar.getAxesCheckBox().isSelected()) {
