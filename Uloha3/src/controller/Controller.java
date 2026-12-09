@@ -82,6 +82,7 @@ public class Controller {
         objectNames.put("Krychle", testCube);
         objectNames.put("Pyramida", testPyramid);
         objectNames.put("Kuzel", testCone);
+        objectNames.put("Koule", testSphere);
         objectNames.put("Bezier", bezier);
         objectNames.put("Coons", coon);
         objectNames.put("Ferguson", ferguson);
@@ -98,7 +99,7 @@ public class Controller {
         registerResetShortcut();
         lastTickNanos = System.nanoTime();
         movementTimer.start();
-        updateToolbarValues(testSphere);
+        stageShowcase();
         render();
     }
 
@@ -355,5 +356,24 @@ public class Controller {
             String.format("%.1f", scale[2])
         );
 
+    }
+
+    private void stageShowcase()
+    {
+        testCube.setRotation(0.0, 60.0, 0.0);
+        testCube.setTranslation(-0.1, 1.2, 1.7);
+        //testCube.setScale(0.7, 0.7, 0.7);
+
+        testPyramid.setTranslation(0.3, -0.9, 0.2);
+        testPyramid.setRotation(0.0, -30.0, 0.0);
+
+        testCone.setTranslation(-0.2, 0.4, 0.3);
+        testCone.setRotation(0.0, 165.0, 0.0);
+
+        testSphere.setTranslation(-2.0, -0.9, -0.5);
+        testSphere.setScale(-0.5, -0.5, -0.5);
+
+        viviani.setTranslation(-0.2, -0.5, 0.0);
+        viviani.setRotation(0.0, 0.0, 60.0);
     }
 }
