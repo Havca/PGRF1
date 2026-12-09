@@ -14,6 +14,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.HashMap;
+import java.util.Map;
 import javax.swing.AbstractAction;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -40,6 +41,7 @@ public class Controller {
     private final CameraController cameraController;
     private final WireframeMeshRenderer meshRenderer;
     private final Timer movementTimer;
+    private final Timer animationTimer;
     private final HashMap<String, Solid> objectNames = new HashMap<>();
     private long lastTickNanos = System.nanoTime();
 
@@ -90,6 +92,8 @@ public class Controller {
 
         this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
         this.movementTimer = new Timer(16, _ -> stepCameraMovement());
+        this.animationTimer = new Timer(16, _ -> { testCube.setRotation(1.0, -1.0, 1.0); render(); });
+
     }
 
     public void init() {
@@ -99,6 +103,7 @@ public class Controller {
         registerResetShortcut();
         lastTickNanos = System.nanoTime();
         movementTimer.start();
+        animationTimer.start();
         stageShowcase();
         render();
     }
@@ -107,6 +112,7 @@ public class Controller {
         long now = System.nanoTime();
         double dt = Math.clamp((double)(now - lastTickNanos) / 1_000_000_000.0, 0.0, 0.05);
         lastTickNanos = now;
+        testCube.setRotation(0.0, 0.0, 1.0);
 
         // cameraController.update(dt) invokes onCameraChanged (this::render) when moved is true
         cameraController.update(dt);
@@ -310,7 +316,6 @@ public class Controller {
             meshRenderer.renderTransformed(viviani, viviani.getTransformationMatrix(), camera, projection, renderColor);
         }
 
-        // Draw the X, Y, and Z axes only when selected; apply view and projection, but no object model transform.
         if (toolbar.getAxesCheckBox().isSelected()) {
             meshRenderer.renderLine(new Point3D(-1.1, 0.0, 0.0), new Point3D(1.1, 0.0, 0.0), camera, projection, Color.red.getRGB());
             meshRenderer.renderLine(new Point3D(0.0, -1.1, 0.0), new Point3D(0.0, 1.1, 0.0), camera, projection, Color.green.getRGB());
@@ -362,7 +367,6 @@ public class Controller {
     {
         testCube.setRotation(0.0, 60.0, 0.0);
         testCube.setTranslation(-0.1, 1.2, 1.7);
-        //testCube.setScale(0.7, 0.7, 0.7);
 
         testPyramid.setTranslation(0.3, -0.9, 0.2);
         testPyramid.setRotation(0.0, -30.0, 0.0);
