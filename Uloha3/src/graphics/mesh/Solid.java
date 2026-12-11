@@ -33,9 +33,10 @@ public abstract class Solid {
 
     public void setRotation(double x, double y, double z)
     {
-        rotX += Math.toRadians(x);
-        rotY += Math.toRadians(y);
-        rotZ += Math.toRadians(z);
+        //Mod to avoid overflow
+        rotX = (rotX + Math.toRadians(x)) % (2*Math.PI);
+        rotY = (rotY + Math.toRadians(y)) % (2*Math.PI);
+        rotZ = (rotZ + Math.toRadians(z)) % (2*Math.PI);
     }
 
     public void setTranslation(double x, double y, double z)

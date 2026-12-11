@@ -52,10 +52,10 @@ public class Curve extends Solid{
         return new Curve(
             Cubic.COONS,
             new Point3D[] {
-                new Point3D(0, -5.1, 0),
-                new Point3D(0, -1, -0,5),
-                new Point3D(0, 1, 0.5),
-                new Point3D(0, 3.6, -2)
+                new Point3D(0, 2, 0),
+                new Point3D(0, 3, 1),
+                new Point3D(0, 5, 1),
+                new Point3D(2, 6, 0)
             }
         );
     }
@@ -65,10 +65,10 @@ public class Curve extends Solid{
         return new Curve(
             Cubic.FERGUSON,
             new Point3D[] {
-                new Point3D(0, -5.1, 0),
-                new Point3D(0, -1, -0,5),
-                new Point3D(0, 1, 0.5),
-                new Point3D(0, 3.6, -2)
+                    new Point3D(0, 2, 0),
+                    new Point3D(2, 6, 0),
+                    new Point3D(0, 3, 1),
+                    new Point3D(0, 5, 1)
             }
         );
     }
@@ -78,10 +78,10 @@ public class Curve extends Solid{
         return new Curve(
                 Cubic.BEZIER,
                 new Point3D[] {
-                        new Point3D(0, -5.1, 0),
-                        new Point3D(0, -1, -0,5),
-                        new Point3D(0, 1, 0.5),
-                        new Point3D(0, 3.6, -2)
+                        new Point3D(0, 2, 0),
+                        new Point3D(0, 3, 1),
+                        new Point3D(0, 5, 1),
+                        new Point3D(2, 6, 0)
                 }
         );
     }

@@ -14,7 +14,6 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.HashMap;
-import java.util.Map;
 import javax.swing.AbstractAction;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -113,7 +112,6 @@ public class Controller {
         double dt = Math.clamp((double)(now - lastTickNanos) / 1_000_000_000.0, 0.0, 0.05);
         lastTickNanos = now;
         testCube.setRotation(0.0, 0.0, 1.0);
-
         // cameraController.update(dt) invokes onCameraChanged (this::render) when moved is true
         cameraController.update(dt);
     }
@@ -231,7 +229,6 @@ public class Controller {
     }
 
     private void registerResetShortcut() {
-        // A window-level binding lets R reset the scene even when the canvas does not have focus.
         canvas.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(getKeyStroke(KeyEvent.VK_R, 0), "resetScene");
         canvas.getActionMap().put("resetScene", new AbstractAction() {
             @Override
@@ -371,7 +368,7 @@ public class Controller {
         testPyramid.setTranslation(0.3, -0.9, 0.2);
         testPyramid.setRotation(0.0, -30.0, 0.0);
 
-        testCone.setTranslation(-0.2, 0.4, 0.3);
+        testCone.setTranslation(0.4, 0.8, 0.0);
         testCone.setRotation(0.0, 165.0, 0.0);
 
         testSphere.setTranslation(-2.0, -0.9, -0.5);
@@ -379,5 +376,9 @@ public class Controller {
 
         viviani.setTranslation(-0.2, -0.5, 0.0);
         viviani.setRotation(0.0, 0.0, 60.0);
+        for(var pair : objectNames.entrySet())
+        {
+            updateToolbarValues(pair.getValue());
+        }
     }
 }

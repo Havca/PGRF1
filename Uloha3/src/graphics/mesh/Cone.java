@@ -19,7 +19,7 @@ public class Cone extends Solid {
     }
 
     private static VertexBuffer buildVertexBuffer(int segments) {
-        Point3D apex = new Point3D(0.5, 0.5, 0.75);
+        Point3D apex = new Point3D(0.0, 0.0, 0.75);
         Point3D[] baseRim = createBaseRim(segments);
 
         List<Point3D> vertices = new ArrayList<>(segments + 1);
@@ -36,12 +36,14 @@ public class Cone extends Solid {
         int apexIndex = 0;
         int pos = 0;
 
+        //Connecting to apex
         for (int i = 0; i < segments; i++) {
             int baseIndex = i + 1;
             indices[pos++] = baseIndex;
             indices[pos++] = apexIndex;
         }
 
+        //
         for (int i = 0; i < segments; i++) {
             int current = i + 1;
             int next = ((i + 1) % segments) + 1;
@@ -54,8 +56,8 @@ public class Cone extends Solid {
 
     private static Point3D[] createBaseRim(int segments) {
         Point3D[] rim = new Point3D[segments];
-        double centerX = 0.5;
-        double centerY = 0.5;
+        double centerX = 0.0;
+        double centerY = 0.0;
         double radius = 0.25;
         double baseZ = 0.0;
 
